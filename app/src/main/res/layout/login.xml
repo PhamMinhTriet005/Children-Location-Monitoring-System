@@ -124,7 +124,7 @@
         android:layout_marginTop="20dp"
         android:layout_marginEnd="10dp"
         android:background="@android:color/transparent"
-        android:scaleType="fitCenter"
+
         android:src="@drawable/facebookicon"
         app:layout_constraintEnd_toStartOf="@+id/ibGoogle"
         app:layout_constraintStart_toStartOf="parent"
@@ -137,43 +137,51 @@
         android:layout_marginStart="10dp"
         android:layout_marginTop="20dp"
         android:background="@android:color/transparent"
-        android:scaleType="fitCenter"
+
         android:src="@drawable/appleicon"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/ibGoogle"
         app:layout_constraintTop_toBottomOf="@+id/textView" />
 
-    <TextView
-        android:id="@+id/textView2"
+
+    <LinearLayout
+        android:id="@+id/llsSignupContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="88dp"
-        android:layout_marginEnd="4dp"
-        android:layout_marginBottom="3dp"
-        android:fontFamily="@font/inter"
-        android:text="Don't have any account?"
-        android:textSize="15sp"
-
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/tvSignup"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/ibGoogle" />
-
-    <TextView
-        android:id="@+id/tvSignup"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="@font/inter_bold"
-        android:text="Sign Up"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:layout_marginEnd="70dp"
-        android:layout_marginStart="4dp"
-        android:layout_marginBottom="3dp"
+        android:layout_marginTop="24dp"
+        android:layout_marginBottom="24dp"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/ibGoogle">
 
-        app:layout_constraintTop_toBottomOf="@+id/ibGoogle" />
+        <TextView
+            android:id="@+id/textView2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="88dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="3dp"
+            android:fontFamily="@font/inter"
+            android:text="Don't have any account?"
+            android:textSize="15sp"
+
+            />
+
+        <TextView
+            android:id="@+id/tvSignup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="70dp"
+            android:layout_marginBottom="3dp"
+            android:fontFamily="@font/inter_bold"
+            android:text="Sign Up"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tvForgot"
