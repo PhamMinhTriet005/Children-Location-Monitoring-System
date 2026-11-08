@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menuDeviceMoreAction"
+        android:title="More Action"
+        android:icon="@drawable/outline_arrows_more_up_24"
+        app:showAsAction="always"
+
+        />
+
+</menu>
