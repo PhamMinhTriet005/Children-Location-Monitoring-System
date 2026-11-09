@@ -68,6 +68,7 @@
                         android:textSize="20sp" />
 
                     <TextView
+                        android:id="@+id/tvX"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
@@ -95,6 +96,7 @@
                     android:orientation="vertical">
 
                     <TextView
+
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/inter_bold"
@@ -104,6 +106,7 @@
                         android:textSize="20sp" />
 
                     <TextView
+                        android:id="@+id/tvY"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
@@ -130,6 +133,7 @@
                     android:orientation="vertical">
 
                     <TextView
+
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/inter_bold"
@@ -139,6 +143,7 @@
                         android:textSize="20sp" />
 
                     <TextView
+                        android:id="@+id/tvZ"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
@@ -176,6 +181,7 @@
                         />
 
                     <TextView
+                        android:id="@+id/tvBattery"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
@@ -273,7 +279,7 @@
                 android:layout_height="wrap_content"
 
                 android:fontFamily="@font/inter_bold"
-                android:text="Linear accelerometer (m/s2)"
+                android:text="Map"
                 android:textAlignment="center"
                 android:textColor="#E6F7FF"
                 android:textSize="14sp"

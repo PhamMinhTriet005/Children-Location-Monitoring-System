@@ -1,5 +1,6 @@
 package com.example.clms
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
@@ -50,6 +51,9 @@ class MainActivity : AppCompatActivity() {
             val user = username.text.toString()
             val pass = password.text.toString()
             Log.i("MainActivity", "Username: $user - Password: $pass")
+            val loginIntent = Intent(this, DeviceDashboard::class.java)
+            startActivity(loginIntent)
+
         }
         facebook.setOnClickListener {
             alert = AlertDialogBuilder("Facebook Login","The function for this feature is not implemented yet. So please try another method", this)
