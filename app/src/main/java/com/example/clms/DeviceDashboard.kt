@@ -40,6 +40,8 @@ class DeviceDashboard : AppCompatActivity() {
                 tvX.text = values[0].toString()
                 tvY.text = values[1].toString()
                 tvZ.text = values[2].toString()
+
+                lastTime = currentTime
             }
 
 
