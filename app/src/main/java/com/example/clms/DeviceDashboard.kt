@@ -10,6 +10,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.clms.sensor.AccelerometerSensor
 import com.example.clms.sensor.BatterySensor
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 class DeviceDashboard : AppCompatActivity() {
     lateinit var tvX: TextView
@@ -17,6 +19,7 @@ class DeviceDashboard : AppCompatActivity() {
     lateinit var tvZ: TextView
     lateinit var tvBattery: TextView
     var lastTime: Long = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.device_dashboard)
@@ -37,9 +40,9 @@ class DeviceDashboard : AppCompatActivity() {
         accelerometerSensor.setonSensorValueChanged { values ->
             var currentTime = System.currentTimeMillis()
             if (currentTime - lastTime >= 1000) {
-                tvX.text = values[0].toString()
-                tvY.text = values[1].toString()
-                tvZ.text = values[2].toString()
+                tvX.text = "%.4f".format(values[0]).trimEnd('0').trimEnd('.')
+                tvY.text = "%.4f".format(values[1]).trimEnd('0').trimEnd('.')
+                tvZ.text = "%.4f".format(values[2]).trimEnd('0').trimEnd('.')
 
                 lastTime = currentTime
             }
