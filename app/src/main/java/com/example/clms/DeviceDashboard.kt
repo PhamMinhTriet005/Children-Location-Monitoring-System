@@ -16,7 +16,7 @@ class DeviceDashboard : AppCompatActivity() {
     lateinit var tvY: TextView
     lateinit var tvZ: TextView
     lateinit var tvBattery: TextView
-
+    var lastTime: Long = 0L
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.device_dashboard)
@@ -35,9 +35,13 @@ class DeviceDashboard : AppCompatActivity() {
         val accelerometerSensor = AccelerometerSensor(this)
         accelerometerSensor.startListening()
         accelerometerSensor.setonSensorValueChanged { values ->
-            tvX.text = values[0].toString()
-            tvY.text = values[1].toString()
-            tvZ.text = values[2].toString()
+            var currentTime = System.currentTimeMillis()
+            if (currentTime - lastTime >= 1000) {
+                tvX.text = values[0].toString()
+                tvY.text = values[1].toString()
+                tvZ.text = values[2].toString()
+            }
+
 
 
 
