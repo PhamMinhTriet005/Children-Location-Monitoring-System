@@ -287,6 +287,7 @@
                 app:layout_constraintTop_toTopOf="parent" />
 
             <TextView
+                android:id="@+id/tvLocation"
                 android:layout_width="match_parent"
                 android:layout_height="100dp"
                 android:fontFamily="@font/inter_bold"
