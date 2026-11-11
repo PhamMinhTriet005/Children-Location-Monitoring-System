@@ -21,14 +21,16 @@ class LocationPermission(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         when {
-            permissions.getOrDefault(Manifest.permission.ACCESS_COARSE_LOCATION,false) -> {
-                Log.i("LocationPermission","Granted ${Manifest.permission.ACCESS_COARSE_LOCATION}")
-
-            }
             permissions.getOrDefault(Manifest.permission.ACCESS_FINE_LOCATION,false) -> {
                 Log.i("LocationPermission","Granted ${Manifest.permission.ACCESS_FINE_LOCATION}")
 
             }
+
+            permissions.getOrDefault(Manifest.permission.ACCESS_COARSE_LOCATION,false) -> {
+                Log.i("LocationPermission","Granted ${Manifest.permission.ACCESS_COARSE_LOCATION}")
+
+            }
+
             else -> {
                 Log.i("LocationPermission","Do not Grant")
             }
@@ -40,12 +42,14 @@ class LocationPermission(
 
     fun requestPermission() {
         when {
-            ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED -> {
-                Log.i("LocationPermission","Already ${Manifest.permission.ACCESS_COARSE_LOCATION} GRANTED")
-            }
             ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED -> {
                 Log.i("LocationPermission","Already ${Manifest.permission.ACCESS_FINE_LOCATION} GRANTED")
             }
+
+            ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED -> {
+                Log.i("LocationPermission","Already ${Manifest.permission.ACCESS_COARSE_LOCATION} GRANTED")
+            }
+
             else -> {
                 locationPermissionRequest.launch(
                     arrayOf(
