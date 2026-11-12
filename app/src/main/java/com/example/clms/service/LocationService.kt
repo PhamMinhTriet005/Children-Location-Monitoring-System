@@ -34,7 +34,7 @@ class LocationService(
     @RequiresPermission(anyOf =
         [android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION])
-    fun getLastestLocation() {
+    fun getLatestLocation() {
          fusedLocationClient
              .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY,null)
              .addOnSuccessListener { location ->
