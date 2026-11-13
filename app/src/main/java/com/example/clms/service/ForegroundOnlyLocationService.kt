@@ -81,12 +81,18 @@ class ForegroundOnlyLocationService: Service() {
     
     private fun onNewLocationReceived(location: Location) {
         currentLocation = "Current location : ${location.latitude},${location.longitude}"
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.notify(1001,createNotification())
     }
     @RequiresPermission(anyOf = [
         android.Manifest.permission.ACCESS_COARSE_LOCATION,
         android.Manifest.permission.ACCESS_FINE_LOCATION]
     )
     private fun startLocationUpdates() {
+        fusedLocationProviderClient.lastLocation.addOnSuccessListener {
+            location ->
+            location?.let { onNewLocationReceived(it) }
+        }
         locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, interval).setMinUpdateIntervalMillis(
             fastestInterval
         ).build()
@@ -94,10 +100,10 @@ class ForegroundOnlyLocationService: Service() {
         fusedLocationProviderClient.requestLocationUpdates(locationRequest,locationCallback, Looper.getMainLooper())
     }
     fun createNotification(): Notification {
-        return Notification.Builder(this,"location_service")
+        return NotificationCompat.Builder(this,"location_service")
             .setContentTitle("Location Service")
             .setSmallIcon(R.drawable.hcmut)
-            .setContentTitle(currentLocation)
+            .setContentText(currentLocation)
             .setOngoing(true)
             .build()
     }
