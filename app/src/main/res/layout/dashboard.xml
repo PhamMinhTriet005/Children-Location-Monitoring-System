@@ -2,7 +2,8 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <LinearLayout
         android:id="@+id/linearLayout"
@@ -45,6 +46,7 @@
 
 
     <LinearLayout
+        android:id="@+id/linearLayout3"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="50dp"
@@ -56,38 +58,37 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="0dp"
             android:layout_height="48dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="10dp"
             android:layout_weight="1"
             app:cardBackgroundColor="#EFF1F3"
             app:cardCornerRadius="24dp"
             app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="10dp"
-            >
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="horizontal"
                 android:gravity="center_vertical"
-                >
+                android:orientation="horizontal">
 
                 <ImageView
                     android:layout_width="30dp"
                     android:layout_height="30dp"
-                    android:src="@drawable/outline_input_search_24"
                     android:layout_marginStart="10dp"
                     android:layout_marginEnd="10dp"
+                    android:src="@drawable/outline_input_search_24"
 
                     />
+
                 <EditText
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
-                    android:hint="Search Dashboard"
-                    android:background="@null"
-                    android:textSize="20sp"
-                    android:inputType="text"
                     android:layout_marginStart="20dp"
+                    android:background="@null"
+                    android:hint="Search Dashboard"
+                    android:inputType="text"
+                    android:textSize="20sp"
 
                     />
 
@@ -98,17 +99,36 @@
         <ImageButton
             android:layout_width="50dp"
             android:layout_height="match_parent"
-            android:src="@drawable/outline_filter_list_24"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="20dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="0dp"
+            android:src="@drawable/outline_filter_list_24"
 
             />
 
     </LinearLayout>
 
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+        app:spanCount="2"
+        tools:listitem="@layout/item_dashboard_grid"
+        app:layout_constraintBottom_toTopOf="@+id/linearLayout4"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/linearLayout3"
+
+        />
+
     <LinearLayout
+        android:id="@+id/linearLayout4"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -119,38 +139,55 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="2dp"
-            android:background="#CBD5E1"
             android:layout_marginBottom="3dp"
-            />
+            android:background="#CBD5E1" />
+
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
+            android:layout_height="40dp"
             android:layout_marginBottom="3dp"
+            android:gravity="center"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent">
+            app:layout_constraintStart_toStartOf="parent"
 
-            <ImageView
-                android:layout_width="45dp"
-                android:layout_height="45dp"
+            >
 
+            <ImageButton
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
                 android:layout_gravity="center"
+                android:scaleType="fitCenter"
+                android:padding="4dp"
+                android:background="@drawable/nav_active"
                 android:src="@drawable/outline_auto_awesome_mosaic_24"
+                app:tint="#1565C0"
+
                 />
-            <ImageView
-                android:layout_width="45dp"
-                android:layout_height="45dp"
-                android:layout_marginStart="70dp"
+
+            <ImageButton
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_gravity="center"
+                android:layout_weight="1"
+                android:scaleType="fitCenter"
+                android:padding="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/outline_devices_other_24"
+                app:tint="#757575"
                 />
-            <ImageView
-                android:layout_width="45dp"
-                android:layout_height="45dp"
-                android:layout_marginStart="70dp"
+
+            <ImageButton
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_gravity="center"
+                android:layout_weight="1"
+                android:scaleType="fitCenter"
+                android:padding="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/outline_accessible_forward_24"
+                app:tint="#757575"
                 />
 
         </LinearLayout>
