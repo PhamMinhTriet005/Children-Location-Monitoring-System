@@ -107,7 +107,7 @@
         android:textSize="13sp"
         android:text="Pin: 88%  •  GPS: 10.772° N, 106.657° E"
         android:layout_marginBottom="10dp"
-
+        android:layout_marginStart="12dp"
 
         />
 
