@@ -1,6 +1,9 @@
 package com.example.clms
 
+import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.widget.ImageButton
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -12,6 +15,8 @@ import com.example.clms.list.DashboardAdapter
 import com.example.clms.model.DashboardItem
 
 class DashBoard : AppCompatActivity() {
+
+    private lateinit var deviceNavigation : ImageButton
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.dashboard)
@@ -37,6 +42,14 @@ class DashBoard : AppCompatActivity() {
         val dashboardAdapter = DashboardAdapter(items)
         val recyclerView : RecyclerView = findViewById(R.id.rvDashboard)
         recyclerView.adapter = dashboardAdapter
+        deviceNavigation = findViewById(R.id.ibDevice)
+        deviceNavigation.setOnClickListener {
+           val intent = Intent(this, Device::class.java)
+            Log.i("Dashboard","Go to Device")
+            startActivity(intent)
+        }
+
+
     }
 
 
