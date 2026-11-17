@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
+    android:background="@color/white"
     >
 
     <LinearLayout
@@ -26,9 +27,14 @@
             android:gravity="center"
             android:layout_weight="1"
             android:text="Device"
+            android:maxLines="1"
+            android:autoSizeMaxTextSize="34sp"
+            android:autoSizeMinTextSize="20sp"
+            android:autoSizeStepGranularity="2dp"
+            android:autoSizeTextType="uniform"
             android:textSize="34sp"
             android:textStyle="bold"
-
+            android:textColor="#1A1F24"
             />
 
         <ImageView
@@ -65,7 +71,7 @@
             android:layout_marginEnd="10dp"
             android:layout_weight="1"
             app:cardBackgroundColor="#EFF1F3"
-            app:cardCornerRadius="24dp"
+            app:cardCornerRadius="15dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
@@ -87,11 +93,14 @@
                 <EditText
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="20dp"
+
                     android:background="@null"
-                    android:hint="Search Dashboard"
+                    android:hint="Search Device"
                     android:inputType="text"
                     android:textSize="20sp"
+                    android:layout_weight="1"
+                    android:textColor="#1A1F24"
+                    android:textColorHint="#667085"
 
                     />
 
