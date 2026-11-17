@@ -31,6 +31,7 @@
 
             >
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/mcvCardCover"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:layout_marginStart="12dp"
@@ -62,6 +63,7 @@
                 android:layout_marginStart="10dp"
                 >
                 <TextView
+                    android:id="@+id/tvTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Pixel 10"
@@ -100,6 +102,7 @@
         />
 
     <TextView
+        android:id="@+id/tvInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:maxLines="1"

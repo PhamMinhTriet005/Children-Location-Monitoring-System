@@ -9,21 +9,13 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.clms.R
 import com.example.clms.model.DashboardItem
 import androidx.core.graphics.toColorInt
+import com.example.clms.cardColor
 import com.google.android.material.card.MaterialCardView
 
 class DashboardAdapter(
     val items : MutableList<DashboardItem>
 ) : RecyclerView.Adapter<DashboardAdapter.ViewHolder>() {
 
-    private val cardColor = listOf(
-        "#FF5722",
-        "#2196F3",
-        "#4CAF50",
-        "#FFC107",
-        "#9C27B0",
-        "#fc0fc0",
-        "#808000"
-    )
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
       //Maybe use later...
     }
