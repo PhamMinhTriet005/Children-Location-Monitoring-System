@@ -18,6 +18,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ChildrenLocationMonitoringSystem">
         <activity
+            android:name=".Profile"
+            android:exported="false" />
+        <activity
             android:name=".Device"
             android:exported="false" />
         <activity

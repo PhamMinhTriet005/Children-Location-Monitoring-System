@@ -16,6 +16,7 @@ import com.example.clms.model.DeviceItem
 
 class Device : AppCompatActivity() {
     private lateinit var dashboardNavigation: ImageButton
+
     @RequiresExtension(extension = Build.VERSION_CODES.UPSIDE_DOWN_CAKE, version = 7)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -17,6 +17,8 @@ import com.example.clms.model.DashboardItem
 class DashBoard : AppCompatActivity() {
 
     private lateinit var deviceNavigation : ImageButton
+    private lateinit var profileNavigation : ImageButton
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.dashboard)
@@ -43,9 +45,15 @@ class DashBoard : AppCompatActivity() {
         val recyclerView : RecyclerView = findViewById(R.id.rvDashboard)
         recyclerView.adapter = dashboardAdapter
         deviceNavigation = findViewById(R.id.ibDevice)
+        profileNavigation = findViewById(R.id.ibProfile)
         deviceNavigation.setOnClickListener {
            val intent = Intent(this, Device::class.java)
             Log.i("Dashboard","Go to Device")
+            startActivity(intent)
+        }
+        profileNavigation.setOnClickListener {
+            val intent = Intent(this, Profile::class.java)
+            Log.i("Dashboard","Go to Profile")
             startActivity(intent)
         }
 
