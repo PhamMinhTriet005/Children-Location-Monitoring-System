@@ -12,6 +12,7 @@ import com.example.clms.permission.checkLocationPermission
 
 class Profile : AppCompatActivity() {
     private lateinit var locationStatus: TextView
+    private lateinit var notificationStatus: TextView
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -30,6 +31,16 @@ class Profile : AppCompatActivity() {
             locationStatus.text = "INACTIVE"
             locationStatus.setBackgroundResource(R.drawable.permission_inactive)
             locationStatus.setTextColor("#FFFFFF".toColorInt())
+        }
+        notificationStatus = findViewById(R.id.tvPushStatus)
+        if (checkLocationPermission(this)) {
+            notificationStatus.text = "ACTIVE"
+            notificationStatus.setBackgroundResource(R.drawable.permission_active)
+            notificationStatus.setTextColor("#15803D".toColorInt())
+        } else {
+            notificationStatus.text = "INACTIVE"
+            notificationStatus.setBackgroundResource(R.drawable.permission_inactive)
+            notificationStatus.setTextColor("#FFFFFF".toColorInt())
         }
 
 

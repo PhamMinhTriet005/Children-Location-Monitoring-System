@@ -25,3 +25,20 @@ fun checkLocationPermission(activity: ComponentActivity): Boolean {
     }
 
 }
+
+fun checkNotificationPermission(activity: ComponentActivity): Boolean {
+    when {
+        ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED -> {
+            return true
+        }
+
+
+        else -> {
+            return false
+        }
+
+
+
+    }
+
+}
