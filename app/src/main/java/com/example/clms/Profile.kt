@@ -1,7 +1,10 @@
 package com.example.clms
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
+import android.widget.ImageButton
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -13,6 +16,8 @@ import com.example.clms.permission.checkLocationPermission
 class Profile : AppCompatActivity() {
     private lateinit var locationStatus: TextView
     private lateinit var notificationStatus: TextView
+    private lateinit var dashboardNavigation: ImageButton
+    private lateinit var deviceNavigation : ImageButton
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -41,6 +46,19 @@ class Profile : AppCompatActivity() {
             notificationStatus.text = "INACTIVE"
             notificationStatus.setBackgroundResource(R.drawable.permission_inactive)
             notificationStatus.setTextColor("#FFFFFF".toColorInt())
+        }
+        deviceNavigation = findViewById(R.id.ibDevice)
+
+        deviceNavigation.setOnClickListener {
+            val intent = Intent(this, Device::class.java)
+            Log.i("Dashboard","Go to Device")
+            startActivity(intent)
+        }
+        dashboardNavigation = findViewById(R.id.ibDashboard)
+
+        dashboardNavigation.setOnClickListener {
+            val intent = Intent(this, DashBoard::class.java)
+            startActivity(intent)
         }
 
 

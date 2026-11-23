@@ -207,6 +207,7 @@
             >
 
             <ImageButton
+
                 android:id="@+id/ibDashboard"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -221,6 +222,7 @@
                 />
 
             <ImageButton
+                android:id="@+id/ibDevice"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_gravity="center"
