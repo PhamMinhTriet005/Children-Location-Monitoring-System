@@ -12,6 +12,7 @@ import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.clms.permission.checkLocationPermission
+import com.example.clms.permission.checkNotificationPermission
 
 class Profile : AppCompatActivity() {
     private lateinit var locationStatus: TextView
@@ -38,7 +39,7 @@ class Profile : AppCompatActivity() {
             locationStatus.setTextColor("#FFFFFF".toColorInt())
         }
         notificationStatus = findViewById(R.id.tvPushStatus)
-        if (checkLocationPermission(this)) {
+        if (checkNotificationPermission(this)) {
             notificationStatus.text = "ACTIVE"
             notificationStatus.setBackgroundResource(R.drawable.permission_active)
             notificationStatus.setTextColor("#15803D".toColorInt())
