@@ -66,4 +66,26 @@ class Profile : AppCompatActivity() {
 
 
     }
+
+    override fun onResume() {
+        super.onResume()
+        if (checkLocationPermission(this)) {
+            locationStatus.text = "ACTIVE"
+            locationStatus.setBackgroundResource(R.drawable.permission_active)
+            locationStatus.setTextColor("#15803D".toColorInt())
+        } else {
+            locationStatus.text = "INACTIVE"
+            locationStatus.setBackgroundResource(R.drawable.permission_inactive)
+            locationStatus.setTextColor("#FFFFFF".toColorInt())
+        }
+        if (checkNotificationPermission(this)) {
+            notificationStatus.text = "ACTIVE"
+            notificationStatus.setBackgroundResource(R.drawable.permission_active)
+            notificationStatus.setTextColor("#15803D".toColorInt())
+        } else {
+            notificationStatus.text = "INACTIVE"
+            notificationStatus.setBackgroundResource(R.drawable.permission_inactive)
+            notificationStatus.setTextColor("#FFFFFF".toColorInt())
+        }
+    }
 }
