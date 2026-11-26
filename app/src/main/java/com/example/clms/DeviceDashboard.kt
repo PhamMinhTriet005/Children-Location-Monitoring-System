@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresPermission
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatButton
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -29,6 +30,8 @@ class DeviceDashboard : AppCompatActivity() {
     lateinit var tvZ: TextView
     lateinit var tvBattery: TextView
     lateinit var tvLocation: TextView
+    lateinit var btnSend: AppCompatButton
+    var isSending: Boolean = false
     var lastTime: Long = 0L
     @RequiresPermission(anyOf =
         [android.Manifest.permission.ACCESS_FINE_LOCATION,
@@ -42,6 +45,12 @@ class DeviceDashboard : AppCompatActivity() {
         tvZ = findViewById(R.id.tvZ)
         tvLocation= findViewById(R.id.tvLocation)
         tvBattery = findViewById(R.id.tvBattery)
+        btnSend = findViewById(R.id.btnSend)
+
+        if (savedInstanceState != null) {
+            isSending = savedInstanceState.getBoolean("IS_SENDING_KEY",false)
+        }
+        updateButtonUi()
 
         val battery = BatterySensor(this)
         battery.startListening()
@@ -104,19 +113,38 @@ class DeviceDashboard : AppCompatActivity() {
 
 
         }
-        tvLocation.setOnClickListener {
-            Log.i("Device","Start Foreground")
-            startLocationMonitoring()
 
+        btnSend.setOnClickListener {
+            if (!isSending) {
+                startLocationMonitoring()
+                isSending = true
+            } else {
+                stopLocationMonitoring()
+                isSending = false
+            }
+            updateButtonUi()
         }
 
-        tvBattery.setOnClickListener {
-            stopLocationMonitoring()
-        }
 
 
 
     }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("IS_SENDING_KEY", isSending)
+    }
+    private fun updateButtonUi() {
+        if(isSending) {
+            btnSend.text = "Stop"
+            btnSend.setBackgroundResource(R.drawable.stopshape)
+        } else {
+            btnSend.text = "Start"
+            btnSend.setBackgroundResource(R.drawable.loginshape)
+        }
+    }
+
+
 
 
 
