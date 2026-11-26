@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity() {
             val user = username.text.toString()
             val pass = password.text.toString()
             Log.i("MainActivity", "Username: $user - Password: $pass")
-            val loginIntent = Intent(this, DashBoard::class.java)
+            val loginIntent = Intent(this, DeviceDashboard::class.java)
             startActivity(loginIntent)
 
         }

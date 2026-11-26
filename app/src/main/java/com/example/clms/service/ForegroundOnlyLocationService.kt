@@ -6,13 +6,16 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.health.connect.datatypes.units.Percentage
 import android.location.Location
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import com.example.clms.R
+import com.example.clms.sensor.BatterySensor
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -32,7 +35,8 @@ class ForegroundOnlyLocationService: Service() {
     private lateinit var locationRequest: LocationRequest
     private lateinit var locationCallback: LocationCallback
 
-
+    private lateinit var battery: BatterySensor
+    private  var percentage: String? = null
     private var currentLocation: String = "Tracking location..."
 
     override fun onBind(p0: Intent?): IBinder? = null
@@ -47,6 +51,10 @@ class ForegroundOnlyLocationService: Service() {
                     onNewLocationReceived(location)
                 }
             }
+        }
+        battery = BatterySensor(this)
+        battery.setonBatteryChanged {
+            value -> percentage = value.toString().plus("%")
         }
     }
     @RequiresPermission(anyOf = [
@@ -65,6 +73,7 @@ class ForegroundOnlyLocationService: Service() {
         android.Manifest.permission.ACCESS_FINE_LOCATION]
     )
     fun startForegoundService() {
+        battery.startListening()
         createNotificationChannel()
         val notification = createNotification()
 
@@ -80,11 +89,17 @@ class ForegroundOnlyLocationService: Service() {
     }
     
     private fun onNewLocationReceived(location: Location) {
-        currentLocation = "Current location : ${location.latitude},${location.longitude}"
+        currentLocation = "Lat: ${location.latitude}, Lng: ${location.longitude}\n" +
+                "Accuracy: ${location.accuracy}m | Speed: ${location.speed}m/s\n" +
+                "Altitude: ${location.altitude}\n" +
+                "Device ID: ${Settings.Secure.ANDROID_ID}\n" +
+                "Battery: $percentage"
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.notify(1001,createNotification())
     }
     @RequiresPermission(anyOf = [
+
+
         android.Manifest.permission.ACCESS_COARSE_LOCATION,
         android.Manifest.permission.ACCESS_FINE_LOCATION]
     )
@@ -104,6 +119,7 @@ class ForegroundOnlyLocationService: Service() {
             .setContentTitle("Location Service")
             .setSmallIcon(R.drawable.hcmut)
             .setContentText(currentLocation)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(currentLocation))
             .setOngoing(true)
             .build()
     }
@@ -121,6 +137,7 @@ class ForegroundOnlyLocationService: Service() {
     }
 
     override fun onDestroy() {
+        battery.stopListening()
         fusedLocationProviderClient.removeLocationUpdates(locationCallback)
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
