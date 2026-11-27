@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.health.connect.datatypes.units.Percentage
 import android.location.Location
 import android.os.Build
 import android.os.IBinder
@@ -22,12 +21,11 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
-import java.util.jar.Manifest
 
-private const val interval = 5000L
+private const val interval = 2000L
 
 
-private const val fastestInterval = 2000L
+private const val fastestInterval = 1000L
 
 class ForegroundOnlyLocationService: Service() {
 
@@ -38,6 +36,7 @@ class ForegroundOnlyLocationService: Service() {
     private lateinit var battery: BatterySensor
     private  var percentage: String? = null
     private var currentLocation: String = "Tracking location..."
+    private lateinit var client: MQTTSender
 
     override fun onBind(p0: Intent?): IBinder? = null
 
@@ -56,6 +55,9 @@ class ForegroundOnlyLocationService: Service() {
         battery.setonBatteryChanged {
             value -> percentage = value.toString().plus("%")
         }
+        client = MQTTSender(context = this)
+
+
     }
     @RequiresPermission(anyOf = [
         android.Manifest.permission.ACCESS_COARSE_LOCATION,
@@ -92,8 +94,10 @@ class ForegroundOnlyLocationService: Service() {
         currentLocation = "Lat: ${location.latitude}, Lng: ${location.longitude}\n" +
                 "Accuracy: ${location.accuracy}m | Speed: ${location.speed}m/s\n" +
                 "Altitude: ${location.altitude}\n" +
+                "Time: ${location.time}" +
                 "Device ID: ${Settings.Secure.ANDROID_ID}\n" +
                 "Battery: $percentage"
+        client.sendTelemetry(location.time,location.latitude,location.longitude,location.altitude,location.speed,percentage)
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.notify(1001,createNotification())
     }
