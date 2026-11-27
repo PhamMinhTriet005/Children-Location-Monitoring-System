@@ -12,6 +12,7 @@ import org.json.JSONObject
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.TrustManagerFactory
 import kotlin.concurrent.thread
@@ -19,32 +20,50 @@ import kotlin.concurrent.thread
 class MQTTSender(
     private val broker: String = "a22aaf91.ala.asia-southeast1.emqxsl.com",
     private val port: Int = 8883,
-    private val deviceId: String = Settings.Secure.ANDROID_ID,
+    private val deviceId: String = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID),
     private val topic: String = "clms/devices/$deviceId/telemetry",
     private val client: String = "android-$deviceId",
     private val context: Context
 
 ) {
-    fun sendTelemetry(
-        time: Long, latitude: Double, longitude: Double,
-        altitude: Double, speed: Float, battery: String?
-    ) {
+
+    private var mqttClient: MqttClient? = null
+    init {
+         connectAsync()
+    }
+    private fun connectAsync() {
+
         thread {
             try {
+                val socketFactory = createTlsSocketFactory(context,R.raw.emqxsl_ca)
                 val serverURL = "ssl://$broker:$port"
-                val client = MqttClient(serverURL,client, MemoryPersistence())
+                mqttClient = MqttClient(serverURL,client, MemoryPersistence())
                 val option = MqttConnectOptions().apply {
 
                     connectionTimeout = 10
                     isCleanSession = true
                     userName = "clms"
                     password = "CLMS2026".toCharArray()
-                    socketFactory = createTlsSocketFactory(context,R.raw.emqxsl_ca)
+                    this.socketFactory = socketFactory
+                    isAutomaticReconnect = true
 
                 }
                 Log.d("Connection","Preparing connection...")
-                client.connect(option)
+                mqttClient?.connect(option)
                 Log.d("Connection","Connected to broker: $broker")
+
+            } catch (e: Exception) {
+                Log.e("MQTT Error Handler","Detail: ",e)
+            }
+        }
+    }
+
+    fun sendTelemetry(
+        time: Long, latitude: Double, longitude: Double,
+        altitude: Double, speed: Float, battery: String?
+    ) {
+        thread {
+            try {
 
                 val payload = JSONObject().apply {
                     put("ChildId","001")
@@ -67,7 +86,15 @@ class MQTTSender(
                 val message = MqttMessage(payload.toString().toByteArray(Charsets.UTF_8)).apply {
                     qos = 1
                 }
-                client.publish(topic,message)
+                mqttClient?.let {
+                    client ->
+                        if (client.isConnected) {
+                            client.publish(topic,message)
+                        } else {
+                            throw IllegalStateException("MQTT client not connected")
+                        }
+
+                }
                 Log.d("Publish","Payload: $payload")
 
 
@@ -102,6 +129,20 @@ class MQTTSender(
 
 
 
+    }
+    fun release() {
+        thread {
+            try {
+                val client = mqttClient
+                if (client != null && client.isConnected) {
+                    client.disconnect()
+                    client.close()
+                }
+                mqttClient = null
+            } catch (e: Exception) {
+                Log.e("MQTTSender","Release error: ",e)
+            }
+        }
     }
 
 }

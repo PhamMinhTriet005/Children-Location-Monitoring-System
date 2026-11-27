@@ -141,6 +141,7 @@ class ForegroundOnlyLocationService: Service() {
     }
 
     override fun onDestroy() {
+        client.release()
         battery.stopListening()
         fusedLocationProviderClient.removeLocationUpdates(locationCallback)
         stopForeground(STOP_FOREGROUND_REMOVE)
