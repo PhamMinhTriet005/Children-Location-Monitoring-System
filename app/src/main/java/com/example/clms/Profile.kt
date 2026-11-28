@@ -8,6 +8,7 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatButton
 import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -19,6 +20,7 @@ class Profile : AppCompatActivity() {
     private lateinit var notificationStatus: TextView
     private lateinit var dashboardNavigation: ImageButton
     private lateinit var deviceNavigation : ImageButton
+    private lateinit var btnLogout : AppCompatButton
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -29,26 +31,12 @@ class Profile : AppCompatActivity() {
             insets
         }
         locationStatus = findViewById(R.id.tvLocationStatus)
-        if (checkLocationPermission(this)) {
-            locationStatus.text = "ACTIVE"
-            locationStatus.setBackgroundResource(R.drawable.permission_active)
-            locationStatus.setTextColor("#15803D".toColorInt())
-        } else {
-            locationStatus.text = "INACTIVE"
-            locationStatus.setBackgroundResource(R.drawable.permission_inactive)
-            locationStatus.setTextColor("#FFFFFF".toColorInt())
-        }
+
         notificationStatus = findViewById(R.id.tvPushStatus)
-        if (checkNotificationPermission(this)) {
-            notificationStatus.text = "ACTIVE"
-            notificationStatus.setBackgroundResource(R.drawable.permission_active)
-            notificationStatus.setTextColor("#15803D".toColorInt())
-        } else {
-            notificationStatus.text = "INACTIVE"
-            notificationStatus.setBackgroundResource(R.drawable.permission_inactive)
-            notificationStatus.setTextColor("#FFFFFF".toColorInt())
-        }
+
         deviceNavigation = findViewById(R.id.ibDevice)
+
+        updatePermissionStatus()
 
         deviceNavigation.setOnClickListener {
             val intent = Intent(this, Device::class.java)
@@ -61,6 +49,12 @@ class Profile : AppCompatActivity() {
             val intent = Intent(this, DashBoard::class.java)
             startActivity(intent)
         }
+        btnLogout = findViewById(R.id.btnLogout)
+        btnLogout.setOnClickListener {
+            val alert = AlertDialogBuilder("Logout","The function for this feature is not implemented yet. So please try another method", this)
+            alert.createAlert()
+        }
+
 
 
 
@@ -69,6 +63,9 @@ class Profile : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        updatePermissionStatus()
+    }
+    private fun updatePermissionStatus() {
         if (checkLocationPermission(this)) {
             locationStatus.text = "ACTIVE"
             locationStatus.setBackgroundResource(R.drawable.permission_active)
