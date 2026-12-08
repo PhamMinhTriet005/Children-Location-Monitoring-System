@@ -5,48 +5,57 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import java.util.Objects
+import kotlin.math.roundToInt
 
+/**
+ * Observes device battery percentage (`0..100`) via `ACTION_BATTERY_CHANGED`.
+ */
 class BatterySensor(
     private val context: Context
 ) {
-    protected var onBatteryChanged: ((Float) -> Unit)? = null
-
+    private var onBatteryChanged: ((Int) -> Unit)? = null
     private var receiver: BroadcastReceiver? = null
 
-    fun setonBatteryChanged(listener: (Float) -> Unit) {
+    fun setOnBatteryChangedListener(listener: (Int) -> Unit) {
         onBatteryChanged = listener
     }
 
-    fun startListening() {
-        if(receiver != null) {
-            return
-        }
-
-        receiver = object : BroadcastReceiver() {
-            override fun onReceive(p0: Context?, p1: Intent?) {
-                p1?.let {
-                    val level: Int = it.getIntExtra(BatteryManager.EXTRA_LEVEL,-1)
-                    val scale: Int = it.getIntExtra(BatteryManager.EXTRA_SCALE,-1)
-                    val batteryPercentage = level*100/scale.toFloat()
-                    onBatteryChanged?.invoke(batteryPercentage)
-                }
-
-            }
-
-        }
-        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-        context.registerReceiver(receiver,filter)
+    @Deprecated(
+        message = "Use setOnBatteryChangedListener",
+        replaceWith = ReplaceWith("setOnBatteryChangedListener(listener)")
+    )
+    fun setonBatteryChanged(listener: (Float) -> Unit) {
+        onBatteryChanged = { percentage -> listener(percentage.toFloat()) }
     }
-    fun stopListening() {
-        if (receiver == null) {
+
+    fun startListening() {
+        if (receiver != null) {
             return
         }
-        receiver?.let {
-            context.unregisterReceiver(it)
+        val batteryReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+                if (level < 0 || scale <= 0) {
+                    return
+                }
+                val percentage = ((level * 100f) / scale).roundToInt().coerceIn(0, 100)
+                onBatteryChanged?.invoke(percentage)
+            }
         }
+        receiver = batteryReceiver
+        val stickyIntent = context.registerReceiver(
+            batteryReceiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        )
+        if (stickyIntent != null) {
+            batteryReceiver.onReceive(context, stickyIntent)
+        }
+    }
+
+    fun stopListening() {
+        val current = receiver ?: return
+        runCatching { context.unregisterReceiver(current) }
         receiver = null
     }
-
-
 }
