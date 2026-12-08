@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:padding="26dp"
-
-    >
-
+    android:padding="14dp">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/mcvCardCover"
@@ -19,49 +16,74 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-
         app:strokeWidth="0dp">
+
         <ImageView
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:src="@drawable/outline_devices_wearables_24"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
             android:layout_gravity="center"
-            android:rotation="-30"
-            />
+            android:contentDescription="@string/device_title"
+            android:rotation="-24"
+            android:src="@drawable/outline_devices_wearables_24" />
 
-
-
+        <TextView
+            android:id="@+id/tvCardBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="8dp"
+            android:background="@drawable/permission_active"
+            android:fontFamily="@font/inter_bold"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="3dp"
+            android:text="THIS PHONE"
+            android:textColor="@color/clms_success"
+            android:textSize="10sp"
+            android:visibility="gone" />
     </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:id="@+id/tvDashboardTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:text="Pixel 10 Dash"
+        android:layout_marginTop="12dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/inter_bold"
+        android:maxLines="1"
+        android:text="Child Device"
+        android:textColor="@color/clms_text_primary"
         android:textSize="15sp"
         android:textStyle="bold"
-        android:textColor="#1A1F24"
         app:layout_constraintEnd_toStartOf="@id/ibMore"
-        app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/mcvCardCover" />
 
+    <TextView
+        android:id="@+id/tvDashboardSubtitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="@font/inter"
+        android:maxLines="1"
+        android:text="PHONE • ACTIVE"
+        android:textColor="@color/clms_text_secondary"
+        android:textSize="12sp"
+        app:layout_constraintEnd_toStartOf="@id/ibMore"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvDashboardTitle" />
+
     <ImageButton
         android:id="@+id/ibMore"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="More options"
-        android:scaleType="centerInside"
+        android:contentDescription="@string/more_options"
         android:padding="4dp"
-
+        android:scaleType="centerInside"
         android:src="@drawable/outline_more_vert_24"
-        app:layout_constraintBottom_toBottomOf="@id/tvDashboardTitle"
-        app:layout_constraintTop_toTopOf="@id/tvDashboardTitle"
+        app:layout_constraintBottom_toBottomOf="@id/tvDashboardSubtitle"
         app:layout_constraintEnd_toEndOf="parent"
-        app:tint="#5F6368"
-
-        />
+        app:layout_constraintTop_toTopOf="@id/tvDashboardTitle"
+        app:tint="#5F6368" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

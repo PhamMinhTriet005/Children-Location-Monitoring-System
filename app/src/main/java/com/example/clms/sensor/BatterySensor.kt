@@ -20,14 +20,6 @@ class BatterySensor(
         onBatteryChanged = listener
     }
 
-    @Deprecated(
-        message = "Use setOnBatteryChangedListener",
-        replaceWith = ReplaceWith("setOnBatteryChangedListener(listener)")
-    )
-    fun setonBatteryChanged(listener: (Float) -> Unit) {
-        onBatteryChanged = { percentage -> listener(percentage.toFloat()) }
-    }
-
     fun startListening() {
         if (receiver != null) {
             return

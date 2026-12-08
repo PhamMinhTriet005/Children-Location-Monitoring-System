@@ -32,6 +32,7 @@ import com.example.clms.permission.PermissionHelper
 import com.example.clms.sensor.AccelerometerSensor
 import com.example.clms.sensor.BatterySensor
 import com.example.clms.sensor.NetworkMonitor
+import com.example.clms.ui.devicedashboard.DeviceDashboardActivity
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -412,15 +413,15 @@ class LocationTrackingService : Service() {
     }
 
     private fun buildNotification(contentText: String): Notification {
-        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-        val pendingIntent = launchIntent?.let {
-            PendingIntent.getActivity(
-                this,
-                0,
-                it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+        val launchIntent = Intent(this, DeviceDashboardActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -428,11 +429,7 @@ class LocationTrackingService : Service() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .apply {
-                if (pendingIntent != null) {
-                    setContentIntent(pendingIntent)
-                }
-            }
+            .setContentIntent(pendingIntent)
             .build()
     }
 

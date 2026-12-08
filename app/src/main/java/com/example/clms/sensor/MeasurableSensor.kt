@@ -17,12 +17,4 @@ abstract class MeasurableSensor(
     fun setOnSensorValueChangedListener(listener: (List<Float>) -> Unit) {
         onSensorValueChanged = listener
     }
-
-    @Deprecated(
-        message = "Use setOnSensorValueChangedListener",
-        replaceWith = ReplaceWith("setOnSensorValueChangedListener(listener)")
-    )
-    fun setonSensorValueChanged(listener: (List<Float>) -> Unit) {
-        setOnSensorValueChangedListener(listener)
-    }
 }
