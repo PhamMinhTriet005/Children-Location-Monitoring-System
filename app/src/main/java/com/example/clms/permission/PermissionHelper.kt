@@ -13,9 +13,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 
 /**
- * Runtime permission checks and launchers for location and notification permissions.
+ * Runtime permission checks and launchers for location, notification, and local-network access.
  */
 object PermissionHelper {
+
+    const val ACCESS_LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+    private const val API_ANDROID_17 = 37
 
     fun hasLocationPermission(context: Context): Boolean {
         val fineGranted = ContextCompat.checkSelfPermission(
@@ -39,6 +42,16 @@ object PermissionHelper {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    fun hasLocalNetworkPermission(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < API_ANDROID_17) {
+            return true
+        }
+        return ContextCompat.checkSelfPermission(
+            context,
+            ACCESS_LOCAL_NETWORK_PERMISSION
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
     fun requiredTrackingPermissions(): Array<String> {
         val permissions = mutableListOf(
             Manifest.permission.ACCESS_FINE_LOCATION,
@@ -46,6 +59,9 @@ object PermissionHelper {
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (Build.VERSION.SDK_INT >= API_ANDROID_17) {
+            permissions.add(ACCESS_LOCAL_NETWORK_PERMISSION)
         }
         return permissions.toTypedArray()
     }

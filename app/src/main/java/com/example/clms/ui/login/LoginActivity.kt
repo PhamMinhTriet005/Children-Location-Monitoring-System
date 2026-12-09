@@ -52,7 +52,9 @@ class LoginActivity : AppCompatActivity() {
             insets
         }
 
-        if (!PermissionHelper.hasLocationPermission(this)) {
+        if (!PermissionHelper.hasLocationPermission(this) ||
+            !PermissionHelper.hasLocalNetworkPermission(this)
+        ) {
             permissionLauncher.launch(PermissionHelper.requiredTrackingPermissions())
         }
 
