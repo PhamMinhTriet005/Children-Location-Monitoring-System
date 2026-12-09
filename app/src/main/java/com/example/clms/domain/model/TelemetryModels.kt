@@ -160,8 +160,8 @@ data class ConnectionConfig(
     val telemetryIntervalMs: Long = DEFAULT_TELEMETRY_INTERVAL_MS
 ) {
     companion object {
-        const val DEFAULT_TELEMETRY_INTERVAL_MS = 5000L
-        const val DEFAULT_HEARTBEAT_INTERVAL_MS = 6000L
+        const val DEFAULT_TELEMETRY_INTERVAL_MS = 3000L
+        const val DEFAULT_HEARTBEAT_INTERVAL_MS = 5000L
     }
 }
 

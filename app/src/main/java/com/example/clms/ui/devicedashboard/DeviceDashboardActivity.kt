@@ -23,6 +23,7 @@ import com.example.clms.permission.PermissionHelper
 import com.example.clms.service.LocationTrackingService
 import com.example.clms.service.TrackingRepository
 import com.example.clms.ui.common.ClmsDialogs
+import com.example.clms.ui.common.DeviceRegistrationGuard
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -80,6 +81,11 @@ class DeviceDashboardActivity : AppCompatActivity() {
             configureRemoteView()
             fetchRemoteLatestLocation()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        DeviceRegistrationGuard.ensureRegisteredOrRedirect(this, sessionStore)
     }
 
     private fun readExtras() {

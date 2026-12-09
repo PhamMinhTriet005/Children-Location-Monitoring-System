@@ -46,8 +46,9 @@ class DeviceAdapter(
         }
 
         with(holder.binding) {
+            val deviceLabel = item.deviceName?.takeIf { it.isNotBlank() } ?: item.deviceType
             tvTitle.text = item.childName
-            tvSubtitle.text = "CLMS • ${item.deviceType} (${item.deviceStatus})"
+            tvSubtitle.text = "$deviceLabel • ${item.deviceStatus}"
             tvInfo.text = "Battery: $batteryText  •  GPS: $gpsText"
             tvLocalBadge.visibility = if (item.isLocalDevice) View.VISIBLE else View.GONE
             mcvCardCover.setCardBackgroundColor(colorHex.toColorInt())

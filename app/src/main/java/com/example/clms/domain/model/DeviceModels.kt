@@ -7,26 +7,32 @@ import com.google.gson.annotations.SerializedName
  */
 data class DeviceRegisterRequest(
     @SerializedName("deviceType")
-    val deviceType: String = "PHONE",
+    val deviceType: String = "SMARTPHONE",
+    @SerializedName("deviceName")
+    val deviceName: String? = null,
     val identifier: String
 )
 
 /**
- * Tracking device metadata returned by the CLMS backend.
+ * Tracking device metadata returned by the CLMS backend (`V3`/`V4`).
  */
 data class TrackingDevice(
     @SerializedName("deviceId")
     val deviceId: String,
     @SerializedName("childId")
-    val childId: String,
+    val childId: String? = null,
+    @SerializedName("childName")
+    val childName: String? = null,
     @SerializedName("deviceType")
     val deviceType: String,
+    @SerializedName("deviceName")
+    val deviceName: String? = null,
     @SerializedName("deviceStatus")
     val deviceStatus: String,
     @SerializedName("registeredAt")
     val registeredAt: String,
     @SerializedName("lastSeenAt")
-    val lastSeenAt: String?
+    val lastSeenAt: String? = null
 )
 
 /**
@@ -49,9 +55,24 @@ data class PairedDeviceSession(
     val childFullName: String,
     val deviceId: String,
     val deviceType: String,
+    val deviceName: String = "",
     val deviceToken: String,
     val deviceIdentifier: String
-)
+) {
+    /**
+     * Returns true only when every required parent, child, and device registration field is set.
+     */
+    fun isComplete(): Boolean {
+        return parentId.isNotBlank() &&
+            childId.isNotBlank() &&
+            childFullName.isNotBlank() &&
+            deviceId.isNotBlank() &&
+            deviceType.isNotBlank() &&
+            deviceName.isNotBlank() &&
+            deviceToken.isNotBlank() &&
+            deviceIdentifier.isNotBlank()
+    }
+}
 
 /**
  * Combined UI model for displaying a tracked child device in Dashboard and Device screens.
@@ -61,6 +82,7 @@ data class ChildDeviceOverview(
     val childName: String,
     val deviceId: String,
     val deviceType: String,
+    val deviceName: String? = null,
     val deviceStatus: String,
     val isLocalDevice: Boolean,
     val batteryLevel: Int? = null,

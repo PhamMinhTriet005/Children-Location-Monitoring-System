@@ -21,6 +21,7 @@ import com.example.clms.data.local.SessionStore
 import com.example.clms.data.mqtt.MqttPayloadBuilder
 import com.example.clms.data.mqtt.MqttTelemetryClient
 import com.example.clms.data.remote.ClmsApiClient
+import com.example.clms.domain.model.ClmsApiException
 import com.example.clms.domain.model.ConnectionConfig
 import com.example.clms.domain.model.LocationSample
 import com.example.clms.domain.model.LocationSource
@@ -351,7 +352,21 @@ class LocationTrackingService : Service() {
             TrackingRepository.recordPacketSent(payload.timestamp, transport)
             updateNotification()
         } else {
-            val error = finalResult.exceptionOrNull()?.message ?: "Delivery failed"
+            val failure = finalResult.exceptionOrNull()
+            val apiError = failure as? ClmsApiException
+            if (apiError?.errorCode == "DEVICE_NOT_LINKED" ||
+                apiError?.errorCode == "INVALID_DEVICE_CREDENTIALS"
+            ) {
+                sessionStore.clearPairedDevice()
+                TrackingRepository.updatePairedDevice(null)
+                TrackingRepository.updateTrackingState(
+                    false,
+                    "Device unlinked or revoked — re-registration required"
+                )
+                stopTracking()
+                return
+            }
+            val error = failure?.message ?: "Delivery failed"
             TrackingRepository.updateStatusMessage("Send failed: $error")
         }
     }
@@ -386,6 +401,14 @@ class LocationTrackingService : Service() {
             finalResult.onSuccess { via ->
                 TrackingRepository.updateSosStatus("SOS sent via $via at ${sosPayload.timestamp}")
             }.onFailure { err ->
+                val apiError = err as? ClmsApiException
+                if (apiError?.errorCode == "DEVICE_NOT_LINKED" ||
+                    apiError?.errorCode == "INVALID_DEVICE_CREDENTIALS"
+                ) {
+                    sessionStore.clearPairedDevice()
+                    TrackingRepository.updatePairedDevice(null)
+                    stopTracking()
+                }
                 TrackingRepository.updateSosStatus("SOS failed: ${err.message}")
             }
 
@@ -449,7 +472,7 @@ class LocationTrackingService : Service() {
         private const val TAG = "LocationTrackingService"
         private const val CHANNEL_ID = "clms_location_service"
         private const val NOTIFICATION_ID = 1001
-        private const val MIN_INTERVAL_MS = 3000L
+        private const val MIN_INTERVAL_MS = 1000L
 
         fun startIntent(context: Context): Intent {
             return Intent(context, LocationTrackingService::class.java).apply {

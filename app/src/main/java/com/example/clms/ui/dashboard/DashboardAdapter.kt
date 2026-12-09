@@ -40,8 +40,9 @@ class DashboardAdapter(
         val item = items[position]
         val colorHex = CardPalette.colors[position % CardPalette.colors.size]
         with(holder.binding) {
+            val deviceLabel = item.deviceName?.takeIf { it.isNotBlank() } ?: item.deviceType
             tvDashboardTitle.text = item.childName
-            tvDashboardSubtitle.text = "${item.deviceType} • ${item.deviceStatus}"
+            tvDashboardSubtitle.text = "$deviceLabel • ${item.deviceStatus}"
             mcvCardCover.setCardBackgroundColor(colorHex.toColorInt())
             tvCardBadge.visibility = if (item.isLocalDevice) View.VISIBLE else View.GONE
             root.setOnClickListener { onItemClick(item) }

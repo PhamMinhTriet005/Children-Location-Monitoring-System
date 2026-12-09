@@ -49,6 +49,37 @@ class SessionStore(
     }
 
     /**
+     * Builds a clean default friendly name from device manufacturer and model.
+     */
+    fun defaultFriendlyDeviceName(): String {
+        val manufacturer = (Build.MANUFACTURER ?: "").trim()
+        val model = (Build.MODEL ?: "Android Phone").trim()
+        if (manufacturer.isEmpty()) {
+            return model.take(100)
+        }
+        val combined = if (model.lowercase().startsWith(manufacturer.lowercase())) {
+            model
+        } else {
+            val titledMfg = manufacturer.replaceFirstChar { ch ->
+                if (ch.isLowerCase()) ch.titlecase() else ch.toString()
+            }
+            "$titledMfg $model"
+        }
+        return combined.take(100)
+    }
+
+    /**
+     * Returns the environment-aware default API URL (`10.0.2.2` on emulators, LAN IP on hardware).
+     */
+    fun defaultApiBaseUrl(): String {
+        return if (isRunningOnEmulator()) {
+            BuildConfig.DEFAULT_API_BASE_URL
+        } else {
+            BuildConfig.DEFAULT_LAN_API_BASE_URL
+        }
+    }
+
+    /**
      * Stores the short-lived parent JWT and profile returned by `/api/v1/auth/login`.
      */
     fun saveParentSession(authResult: AuthTokenResult) {
@@ -91,30 +122,60 @@ class SessionStore(
             .putString(KEY_PAIRED_CHILD_NAME, session.childFullName)
             .putString(KEY_PAIRED_DEVICE_ID, session.deviceId)
             .putString(KEY_PAIRED_DEVICE_TYPE, session.deviceType)
+            .putString(
+                KEY_PAIRED_DEVICE_NAME,
+                session.deviceName.ifBlank { defaultFriendlyDeviceName() }
+            )
             .putString(KEY_PAIRED_DEVICE_TOKEN_ENC, cipher.encrypt(session.deviceToken))
             .putString(KEY_PAIRED_DEVICE_IDENTIFIER, session.deviceIdentifier)
             .apply()
     }
 
     /**
-     * Returns the paired child device session, or null if this device is not yet registered.
+     * Updates child linkage and friendly device name after Parent Web changes while retaining token.
+     */
+    fun updatePairedMetadata(childId: String, childFullName: String, deviceName: String?) {
+        val current = getPairedDevice() ?: return
+        savePairedDevice(
+            current.copy(
+                childId = childId,
+                childFullName = childFullName,
+                deviceName = deviceName?.takeIf { it.isNotBlank() } ?: current.deviceName
+            )
+        )
+    }
+
+    /**
+     * Returns the paired child device session only if all required child & device fields exist.
      */
     fun getPairedDevice(): PairedDeviceSession? {
+        val parentId = prefs.getString(KEY_PAIRED_PARENT_ID, "").orEmpty()
         val deviceId = prefs.getString(KEY_PAIRED_DEVICE_ID, null) ?: return null
         val childId = prefs.getString(KEY_PAIRED_CHILD_ID, null) ?: return null
+        val childFullName = prefs.getString(KEY_PAIRED_CHILD_NAME, null) ?: return null
         val deviceToken =
             cipher.decrypt(prefs.getString(KEY_PAIRED_DEVICE_TOKEN_ENC, null)) ?: return null
-        return PairedDeviceSession(
-            parentId = prefs.getString(KEY_PAIRED_PARENT_ID, "").orEmpty(),
+        val deviceType = prefs.getString(KEY_PAIRED_DEVICE_TYPE, "SMARTPHONE").orEmpty()
+        val deviceName = prefs.getString(KEY_PAIRED_DEVICE_NAME, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: defaultFriendlyDeviceName()
+        val deviceIdentifier = prefs.getString(KEY_PAIRED_DEVICE_IDENTIFIER, "")
+            ?.takeIf { it.isNotBlank() }
+            ?: getOrCreateInstallationIdentifier()
+
+        val session = PairedDeviceSession(
+            parentId = parentId,
             parentUsername = prefs.getString(KEY_PAIRED_PARENT_USERNAME, "").orEmpty(),
             parentFullName = prefs.getString(KEY_PAIRED_PARENT_FULL_NAME, "").orEmpty(),
             childId = childId,
-            childFullName = prefs.getString(KEY_PAIRED_CHILD_NAME, "Child Device").orEmpty(),
+            childFullName = childFullName,
             deviceId = deviceId,
-            deviceType = prefs.getString(KEY_PAIRED_DEVICE_TYPE, "PHONE").orEmpty(),
+            deviceType = deviceType,
+            deviceName = deviceName,
             deviceToken = deviceToken,
-            deviceIdentifier = prefs.getString(KEY_PAIRED_DEVICE_IDENTIFIER, "").orEmpty()
+            deviceIdentifier = deviceIdentifier
         )
+        return if (session.isComplete()) session else null
     }
 
     /**
@@ -129,6 +190,7 @@ class SessionStore(
             .remove(KEY_PAIRED_CHILD_NAME)
             .remove(KEY_PAIRED_DEVICE_ID)
             .remove(KEY_PAIRED_DEVICE_TYPE)
+            .remove(KEY_PAIRED_DEVICE_NAME)
             .remove(KEY_PAIRED_DEVICE_TOKEN_ENC)
             .remove(KEY_PAIRED_DEVICE_IDENTIFIER)
             .apply()
@@ -147,7 +209,7 @@ class SessionStore(
     }
 
     /**
-     * Returns the active [ConnectionConfig], falling back to gitignored `BuildConfig` defaults.
+     * Returns the active [ConnectionConfig], falling back to smart emulator/LAN defaults.
      */
     fun getConnectionConfig(): ConnectionConfig {
         val hasCustomPassword = prefs.contains(KEY_MQTT_PASSWORD_ENC)
@@ -160,7 +222,7 @@ class SessionStore(
         return ConnectionConfig(
             apiBaseUrl = prefs.getString(KEY_API_BASE_URL, null)
                 ?.takeIf { it.isNotBlank() }
-                ?: BuildConfig.DEFAULT_API_BASE_URL,
+                ?: defaultApiBaseUrl(),
             mqttHost = prefs.getString(KEY_MQTT_HOST, null)
                 ?.takeIf { it.isNotBlank() }
                 ?: BuildConfig.DEFAULT_MQTT_HOST,
@@ -185,8 +247,9 @@ class SessionStore(
      * Saves user-configured backend and MQTT connection settings.
      */
     fun saveConnectionConfig(config: ConnectionConfig) {
+        val normalizedApiUrl = config.apiBaseUrl.trim().trimEnd('/').ifEmpty { defaultApiBaseUrl() }
         prefs.edit()
-            .putString(KEY_API_BASE_URL, config.apiBaseUrl.trim().trimEnd('/'))
+            .putString(KEY_API_BASE_URL, normalizedApiUrl)
             .putString(KEY_MQTT_HOST, config.mqttHost.trim())
             .putInt(KEY_MQTT_PORT, config.mqttPort)
             .putBoolean(KEY_MQTT_TLS, config.mqttTls)
@@ -195,6 +258,19 @@ class SessionStore(
             .putString(KEY_HMAC_SECRET_ENC, cipher.encrypt(config.telemetryHmacSecret))
             .putLong(KEY_TELEMETRY_INTERVAL_MS, config.telemetryIntervalMs)
             .apply()
+    }
+
+    private fun isRunningOnEmulator(): Boolean {
+        return Build.FINGERPRINT.startsWith("generic") ||
+            Build.FINGERPRINT.startsWith("unknown") ||
+            Build.MODEL.contains("google_sdk", ignoreCase = true) ||
+            Build.MODEL.contains("Emulator", ignoreCase = true) ||
+            Build.MODEL.contains("Android SDK built for", ignoreCase = true) ||
+            Build.MANUFACTURER.contains("Genymotion", ignoreCase = true) ||
+            (Build.BRAND.startsWith("generic") && Build.DEVICE.startsWith("generic")) ||
+            Build.PRODUCT == "google_sdk" ||
+            Build.HARDWARE.contains("goldfish", ignoreCase = true) ||
+            Build.HARDWARE.contains("ranchu", ignoreCase = true)
     }
 
     companion object {
@@ -213,6 +289,7 @@ class SessionStore(
         private const val KEY_PAIRED_CHILD_NAME = "paired_child_name"
         private const val KEY_PAIRED_DEVICE_ID = "paired_device_id"
         private const val KEY_PAIRED_DEVICE_TYPE = "paired_device_type"
+        private const val KEY_PAIRED_DEVICE_NAME = "paired_device_name"
         private const val KEY_PAIRED_DEVICE_TOKEN_ENC = "paired_device_token_enc"
         private const val KEY_PAIRED_DEVICE_IDENTIFIER = "paired_device_identifier"
 

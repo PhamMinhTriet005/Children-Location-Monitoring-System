@@ -1,16 +1,21 @@
 package com.example.clms.ui.common
 
 import android.app.AlertDialog
+import android.app.DatePickerDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.InputType
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -26,14 +31,19 @@ import com.example.clms.domain.model.CreateChildRequest
 import com.example.clms.domain.model.DeviceRegisterRequest
 import com.example.clms.domain.model.PairedDeviceSession
 import com.example.clms.domain.model.RegisterRequest
+import java.util.Calendar
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
  * Shared Login-styled dialogs for alerts, parent registration, server configuration,
- * child-device registration, and parent-authorized unpairing.
+ * mandatory child-device registration, and parent-authorized unpairing.
  */
 object ClmsDialogs {
+
+    private val DEVICE_TYPE_OPTIONS = listOf("SMARTPHONE", "SMARTWATCH")
+    private val BIRTH_DATE_REGEX = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
     fun showInfoDialog(context: Context, title: String, message: String) {
         AlertDialog.Builder(context)
@@ -58,6 +68,40 @@ object ClmsDialogs {
             .show()
     }
 
+    fun showBlockingErrorDialog(
+        context: Context,
+        title: String,
+        message: String,
+        positiveLabel: String,
+        onRetry: () -> Unit,
+        onExitApp: () -> Unit
+    ) {
+        val dialog = AlertDialog.Builder(context)
+            .setTitle(title)
+            .setMessage(message)
+            .setCancelable(false)
+            .setNegativeButton("Exit App") { d, _ ->
+                d.dismiss()
+                onExitApp()
+            }
+            .setPositiveButton(positiveLabel) { d, _ ->
+                d.dismiss()
+                onRetry()
+            }
+            .create()
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnKeyListener { d, keyCode, _ ->
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                d.dismiss()
+                onExitApp()
+                true
+            } else {
+                false
+            }
+        }
+        dialog.show()
+    }
+
     fun showConnectionSettingsDialog(
         context: Context,
         sessionStore: SessionStore,
@@ -75,6 +119,40 @@ object ClmsDialogs {
             current.apiBaseUrl,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         )
+
+        container.addView(createLabel(context, "Quick Presets (Uvicorn 0.0.0.0:8000)"))
+        val presetRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (8 * context.resources.displayMetrics.density).toInt()
+            }
+        }
+        val presets = listOf(
+            "Emulator" to "http://10.0.2.2:8000",
+            "Wi-Fi" to "http://192.168.1.8:8000",
+            "USB" to "http://127.0.0.1:8000"
+        )
+        for ((label, url) in presets) {
+            val btn = Button(context).apply {
+                text = label
+                textSize = 11f
+                isAllCaps = false
+                setOnClickListener { etApiUrl.setText(url) }
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    marginEnd = (4 * context.resources.displayMetrics.density).toInt()
+                }
+            }
+            presetRow.addView(btn)
+        }
+        container.addView(presetRow)
+
         val etMqttHost = addLabeledInput(
             context,
             container,
@@ -124,9 +202,10 @@ object ClmsDialogs {
         }
         container.addView(tvHealthStatus)
 
+        val scrollWrapper = ScrollView(context).apply { addView(container) }
         val dialog = AlertDialog.Builder(context)
             .setTitle("Connection Settings")
-            .setView(container)
+            .setView(scrollWrapper)
             .setNeutralButton("Test Backend", null)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Save", null)
@@ -242,7 +321,7 @@ object ClmsDialogs {
 
         val dialog = AlertDialog.Builder(context)
             .setTitle("Create Parent Account")
-            .setView(container)
+            .setView(ScrollView(context).apply { addView(container) })
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Sign Up", null)
             .create()
@@ -293,41 +372,77 @@ object ClmsDialogs {
         dialog.show()
     }
 
+    /**
+     * Collects complete child profile & device registration metadata matching the CLMS MySQL schema.
+     * When [mandatory] is true, cancelling/exiting triggers [onExitApp] so only registered devices
+     * linked to a child can access the app.
+     */
     fun showRegisterThisDeviceDialog(
         context: Context,
         sessionStore: SessionStore,
         apiClient: ClmsApiClient,
         existingChildren: List<ChildProfile>,
         scope: CoroutineScope,
+        mandatory: Boolean = false,
+        onExitApp: (() -> Unit)? = null,
+        onSwitchAccount: (() -> Unit)? = null,
         onRegistered: (PairedDeviceSession) -> Unit
     ) {
         val accessToken = sessionStore.getValidAccessToken()
         val parent = sessionStore.getParentAccount()
         if (accessToken == null || parent == null) {
-            showInfoDialog(
-                context,
-                "Parent Session Expired",
-                "Please sign in again with your parent account to register this phone."
-            )
+            if (mandatory && onExitApp != null) {
+                showBlockingErrorDialog(
+                    context = context,
+                    title = "Parent Session Required",
+                    message = "Sign in with your parent account and register this child device to use CLMS.",
+                    positiveLabel = "Exit App",
+                    onRetry = onExitApp,
+                    onExitApp = onExitApp
+                )
+            } else {
+                showInfoDialog(
+                    context,
+                    "Parent Session Expired",
+                    "Please sign in again with your parent account to register this phone."
+                )
+            }
             return
         }
 
+        val guardianChildren = existingChildren.filter { it.accessRole != "VIEWER" }
+        val createNewFirst = guardianChildren.isEmpty()
+        val childOptions = if (createNewFirst) {
+            listOf("+ Create New Child Profile")
+        } else {
+            guardianChildren.map { "${it.fullName} (${it.childId.take(8)})" } +
+                listOf("+ Create New Child Profile")
+        }
+
         val container = createDialogContainer(context)
-        val childOptions = existingChildren.map { "${it.fullName} (${it.childId.take(8)})" } +
-            listOf("+ Create New Child")
-        val spinner = Spinner(context).apply {
+        if (mandatory) {
+            val tvIntro = TextView(context).apply {
+                text = "This device is not registered yet. Complete your child profile and device details below to activate monitoring. Exiting without registering will close the app."
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(context, R.color.clms_text_secondary))
+                setPadding(0, 0, 0, 10)
+            }
+            container.addView(tvIntro)
+        }
+
+        val spinnerChild = Spinner(context).apply {
             adapter = ArrayAdapter(
                 context,
                 android.R.layout.simple_spinner_dropdown_item,
                 childOptions
             )
         }
-        container.addView(createLabel(context, "Select Child Profile"))
-        container.addView(spinner)
+        container.addView(createLabel(context, "Child Profile *"))
+        container.addView(spinnerChild)
 
         val newChildLayout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            visibility = if (existingChildren.isEmpty()) View.VISIBLE else View.GONE
+            visibility = if (createNewFirst) View.VISIBLE else View.GONE
         }
         val etChildName = addLabeledInput(
             context,
@@ -339,40 +454,70 @@ object ClmsDialogs {
         val etBirthDate = addLabeledInput(
             context,
             newChildLayout,
-            "Birth Date (YYYY-MM-DD, optional)",
+            "Birth Date (YYYY-MM-DD, optional — tap to pick)",
             "",
             InputType.TYPE_CLASS_DATETIME
-        )
+        ).apply {
+            setOnClickListener {
+                val cal = Calendar.getInstance()
+                DatePickerDialog(
+                    context,
+                    { _, year, month, day ->
+                        setText(String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day))
+                    },
+                    cal.get(Calendar.YEAR) - 8,
+                    cal.get(Calendar.MONTH),
+                    cal.get(Calendar.DAY_OF_MONTH)
+                ).show()
+            }
+        }
         val etRelationship = addLabeledInput(
             context,
             newChildLayout,
-            "Relationship (e.g. PARENT)",
+            "Relationship * (e.g. PARENT)",
             "PARENT",
             InputType.TYPE_CLASS_TEXT
         )
         container.addView(newChildLayout)
 
-        spinner.setOnItemSelectedListener(
-            object : android.widget.AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(
-                    parentView: android.widget.AdapterView<*>?,
-                    view: View?,
-                    position: Int,
-                    id: Long
-                ) {
-                    val isCreateNew = position >= existingChildren.size
-                    newChildLayout.visibility = if (isCreateNew) View.VISIBLE else View.GONE
-                }
-
-                override fun onNothingSelected(parentView: android.widget.AdapterView<*>?) = Unit
+        spinnerChild.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parentView: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) {
+                val isCreateNew = createNewFirst || position >= guardianChildren.size
+                newChildLayout.visibility = if (isCreateNew) View.VISIBLE else View.GONE
             }
+
+            override fun onNothingSelected(parentView: AdapterView<*>?) = Unit
+        }
+
+        container.addView(createLabel(context, "Device Type *"))
+        val spinnerDeviceType = Spinner(context).apply {
+            adapter = ArrayAdapter(
+                context,
+                android.R.layout.simple_spinner_dropdown_item,
+                DEVICE_TYPE_OPTIONS
+            )
+        }
+        container.addView(spinnerDeviceType)
+
+        container.addView(createLabel(context, "Device Friendly Name *"))
+        val etDeviceName = addLabeledInput(
+            context,
+            container,
+            "e.g., Pixel 8 or Kid Smartwatch",
+            sessionStore.defaultFriendlyDeviceName(),
+            InputType.TYPE_CLASS_TEXT
         )
 
         val tvDeviceIdPreview = TextView(context).apply {
             val id = sessionStore.getOrCreateInstallationIdentifier()
-            text = "Device Type: PHONE\nIdentifier: $id"
+            text = "Device Identifier: $id"
             textSize = 12f
-            setPadding(0, 12, 0, 4)
+            setPadding(0, 6, 0, 4)
             setTextColor(ContextCompat.getColor(context, R.color.clms_text_secondary))
         }
         container.addView(tvDeviceIdPreview)
@@ -384,53 +529,120 @@ object ClmsDialogs {
         }
         container.addView(tvError)
 
-        val dialog = AlertDialog.Builder(context)
-            .setTitle("Register Child Device")
-            .setView(container)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Register & Pair", null)
-            .create()
+        val builder = AlertDialog.Builder(context)
+            .setTitle("Complete Device & Child Registration")
+            .setView(ScrollView(context).apply { addView(container) })
+            .setCancelable(!mandatory)
+            .setNegativeButton(if (mandatory) "Exit App" else "Cancel", null)
+            .setPositiveButton("Register & Activate", null)
+
+        if (mandatory && onSwitchAccount != null) {
+            builder.setNeutralButton("Switch Account", null)
+        }
+
+        val dialog = builder.create()
+        dialog.setCanceledOnTouchOutside(!mandatory)
+        if (mandatory) {
+            dialog.setOnKeyListener { d, keyCode, _ ->
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    sessionStore.clearPairedDevice()
+                    d.dismiss()
+                    onExitApp?.invoke()
+                    true
+                } else {
+                    false
+                }
+            }
+        }
 
         dialog.setOnShowListener {
+            val btnNegative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+            btnNegative.setOnClickListener {
+                dialog.dismiss()
+                if (mandatory) {
+                    sessionStore.clearPairedDevice()
+                    onExitApp?.invoke()
+                }
+            }
+
+            if (mandatory && onSwitchAccount != null) {
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                    sessionStore.clearAllAuthAndPairing()
+                    dialog.dismiss()
+                    onSwitchAccount.invoke()
+                }
+            }
+
             val btnRegister = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             btnRegister.setOnClickListener {
+                val deviceName = etDeviceName.text.toString().trim()
+                val selectedType =
+                    DEVICE_TYPE_OPTIONS.getOrElse(spinnerDeviceType.selectedItemPosition) {
+                        "SMARTPHONE"
+                    }
+                if (deviceName.isEmpty()) {
+                    tvError.visibility = View.VISIBLE
+                    tvError.text = "Device friendly name is required."
+                    return@setOnClickListener
+                }
+
+                val selectedIdx = spinnerChild.selectedItemPosition
+                val isCreatingChild = createNewFirst || selectedIdx >= guardianChildren.size
+                val childNameInput = etChildName.text.toString().trim()
+                val birthDateInput = etBirthDate.text.toString().trim().ifEmpty { null }
+                val relationshipInput = etRelationship.text.toString().trim()
+
+                if (isCreatingChild) {
+                    if (childNameInput.isEmpty()) {
+                        tvError.visibility = View.VISIBLE
+                        tvError.text = "Child full name is required."
+                        return@setOnClickListener
+                    }
+                    if (relationshipInput.isEmpty()) {
+                        tvError.visibility = View.VISIBLE
+                        tvError.text = "Relationship is required (e.g. PARENT)."
+                        return@setOnClickListener
+                    }
+                    if (birthDateInput != null && !BIRTH_DATE_REGEX.matches(birthDateInput)) {
+                        tvError.visibility = View.VISIBLE
+                        tvError.text = "Birth date must use YYYY-MM-DD format."
+                        return@setOnClickListener
+                    }
+                }
+
                 btnRegister.isEnabled = false
+                btnNegative.isEnabled = false
                 tvError.visibility = View.GONE
 
                 scope.launch {
-                    val selectedIndex = spinner.selectedItemPosition
-                    val targetChildResult: Result<ChildProfile> =
-                        if (selectedIndex < existingChildren.size) {
-                            Result.success(existingChildren[selectedIndex])
-                        } else {
-                            val childName = etChildName.text.toString().trim()
-                            val birthDate = etBirthDate.text.toString().trim().ifEmpty { null }
-                            val relationship = etRelationship.text.toString().trim()
-                                .ifEmpty { "PARENT" }
-                            if (childName.isEmpty()) {
-                                Result.failure(IllegalArgumentException("Child full name is required"))
-                            } else {
-                                apiClient.createChild(
-                                    accessToken,
-                                    CreateChildRequest(
-                                        fullName = childName,
-                                        birthDate = birthDate,
-                                        relationshipType = relationship
-                                    )
-                                )
-                            }
-                        }
+                    val targetChildResult: Result<ChildProfile> = if (!isCreatingChild) {
+                        Result.success(guardianChildren[selectedIdx])
+                    } else {
+                        apiClient.createChild(
+                            accessToken,
+                            CreateChildRequest(
+                                fullName = childNameInput,
+                                birthDate = birthDateInput,
+                                relationshipType = relationshipInput
+                            )
+                        )
+                    }
 
                     targetChildResult.onFailure { err ->
                         btnRegister.isEnabled = true
+                        btnNegative.isEnabled = true
                         tvError.visibility = View.VISIBLE
-                        tvError.text = err.message ?: "Unable to prepare child profile"
+                        tvError.text = err.message ?: "Unable to register child profile"
                     }.onSuccess { child ->
                         var identifier = sessionStore.getOrCreateInstallationIdentifier()
                         var regResult = apiClient.registerDevice(
                             accessToken,
                             child.childId,
-                            DeviceRegisterRequest(deviceType = "PHONE", identifier = identifier)
+                            DeviceRegisterRequest(
+                                deviceType = selectedType,
+                                deviceName = deviceName,
+                                identifier = identifier
+                            )
                         )
                         val apiError = regResult.exceptionOrNull() as? ClmsApiException
                         if (apiError?.errorCode == "DEVICE_ALREADY_REGISTERED") {
@@ -438,31 +650,43 @@ object ClmsDialogs {
                             regResult = apiClient.registerDevice(
                                 accessToken,
                                 child.childId,
-                                DeviceRegisterRequest(deviceType = "PHONE", identifier = identifier)
+                                DeviceRegisterRequest(
+                                    deviceType = selectedType,
+                                    deviceName = deviceName,
+                                    identifier = identifier
+                                )
                             )
                         }
 
                         btnRegister.isEnabled = true
+                        btnNegative.isEnabled = true
                         regResult.onSuccess { registration ->
+                            val resolvedChildId = registration.device.childId ?: child.childId
                             val session = PairedDeviceSession(
                                 parentId = parent.parentId,
                                 parentUsername = parent.username,
                                 parentFullName = parent.fullName,
-                                childId = child.childId,
+                                childId = resolvedChildId,
                                 childFullName = child.fullName,
                                 deviceId = registration.device.deviceId,
                                 deviceType = registration.device.deviceType,
+                                deviceName = registration.device.deviceName ?: deviceName,
                                 deviceToken = registration.deviceToken,
                                 deviceIdentifier = identifier
                             )
+                            if (!session.isComplete()) {
+                                tvError.visibility = View.VISIBLE
+                                tvError.text = "Registration returned incomplete child/device data."
+                                return@onSuccess
+                            }
                             sessionStore.savePairedDevice(session)
                             Toast.makeText(
                                 context,
-                                "Device paired to ${child.fullName}",
+                                "Registered ${session.deviceName} for ${child.fullName}",
                                 Toast.LENGTH_SHORT
                             ).show()
-                            onRegistered(session)
                             dialog.dismiss()
+                            onRegistered(session)
                         }.onFailure { err ->
                             tvError.visibility = View.VISIBLE
                             tvError.text = err.message ?: "Device registration failed"
@@ -558,9 +782,8 @@ object ClmsDialogs {
                         tvError.text = err.message ?: "Parent verification failed"
                     }.onSuccess { tokenResult ->
                         if (paired != null && cbRevokeRemote.isChecked) {
-                            apiClient.revokeDevice(
+                            apiClient.revokeDeviceById(
                                 accessToken = tokenResult.accessToken,
-                                childId = paired.childId,
                                 deviceId = paired.deviceId
                             )
                         }

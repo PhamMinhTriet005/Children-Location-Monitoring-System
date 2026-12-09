@@ -38,6 +38,11 @@ android {
         )
         buildConfigField(
             "String",
+            "DEFAULT_LAN_API_BASE_URL",
+            "\"${localProp("clms.api.lanBaseUrl", "http://192.168.1.8:8000")}\""
+        )
+        buildConfigField(
+            "String",
             "DEFAULT_MQTT_HOST",
             "\"${localProp("clms.mqtt.host", "localhost")}\""
         )

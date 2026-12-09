@@ -12,13 +12,16 @@ import com.example.clms.R
 import com.example.clms.data.local.SessionStore
 import com.example.clms.data.remote.ClmsApiClient
 import com.example.clms.databinding.ActivityLoginBinding
+import com.example.clms.domain.model.ClmsApiException
 import com.example.clms.permission.PermissionHelper
+import com.example.clms.service.TrackingRepository
 import com.example.clms.ui.common.ClmsDialogs
 import com.example.clms.ui.dashboard.DashboardActivity
 import kotlinx.coroutines.launch
 
 /**
- * Parent authentication screen for registering or signing into the CLMS system.
+ * Parent authentication screen and mandatory child-device registration gate.
+ * Only a device with a complete registered child + device binding can enter [DashboardActivity].
  */
 class LoginActivity : AppCompatActivity() {
 
@@ -33,7 +36,9 @@ class LoginActivity : AppCompatActivity() {
         sessionStore = SessionStore(this)
         apiClient = ClmsApiClient(baseUrlProvider = { sessionStore.getConnectionConfig().apiBaseUrl })
 
-        if (sessionStore.getPairedDevice() != null || sessionStore.getValidAccessToken() != null) {
+        val paired = sessionStore.getPairedDevice()
+        if (paired != null && paired.isComplete()) {
+            TrackingRepository.updatePairedDevice(paired)
             navigateToDashboard()
             return
         }
@@ -52,6 +57,12 @@ class LoginActivity : AppCompatActivity() {
         }
 
         setupListeners()
+
+        // Re-opening after signing in without finishing registration re-opens the mandatory gate.
+        if (sessionStore.getValidAccessToken() != null && sessionStore.getParentAccount() != null) {
+            binding.etUsername.setText(sessionStore.getParentAccount()?.username.orEmpty())
+            enforceMandatoryRegistration()
+        }
     }
 
     private fun setupListeners() {
@@ -135,12 +146,77 @@ class LoginActivity : AppCompatActivity() {
             setLoading(false)
             result.onSuccess { authResult ->
                 sessionStore.saveParentSession(authResult)
-                navigateToDashboard()
+                val existingPaired = sessionStore.getPairedDevice()
+                if (existingPaired != null &&
+                    existingPaired.isComplete() &&
+                    existingPaired.parentId == authResult.parent.parentId
+                ) {
+                    TrackingRepository.updatePairedDevice(existingPaired)
+                    navigateToDashboard()
+                } else {
+                    sessionStore.clearPairedDevice()
+                    enforceMandatoryRegistration()
+                }
             }.onFailure { error ->
                 ClmsDialogs.showInfoDialog(
                     this@LoginActivity,
                     "Login Failed",
-                    error.message ?: "Unable to connect to CLMS backend."
+                    error.message ?: "Unable to connect to CLMS backend at ${sessionStore.getConnectionConfig().apiBaseUrl}."
+                )
+            }
+        }
+    }
+
+    private fun enforceMandatoryRegistration() {
+        val accessToken = sessionStore.getValidAccessToken()
+        val parent = sessionStore.getParentAccount()
+        if (accessToken == null || parent == null) {
+            return
+        }
+
+        setLoading(true)
+        lifecycleScope.launch {
+            val childrenResult = apiClient.listChildren(accessToken)
+            setLoading(false)
+
+            childrenResult.onSuccess { children ->
+                ClmsDialogs.showRegisterThisDeviceDialog(
+                    context = this@LoginActivity,
+                    sessionStore = sessionStore,
+                    apiClient = apiClient,
+                    existingChildren = children,
+                    scope = lifecycleScope,
+                    mandatory = true,
+                    onExitApp = {
+                        sessionStore.clearPairedDevice()
+                        finishAffinity()
+                    },
+                    onSwitchAccount = {
+                        binding.etPassword.setText("")
+                    },
+                    onRegistered = { session ->
+                        TrackingRepository.updatePairedDevice(session)
+                        navigateToDashboard()
+                    }
+                )
+            }.onFailure { err ->
+                val apiError = err as? ClmsApiException
+                if (apiError?.httpStatus == 401) {
+                    sessionStore.clearAllAuthAndPairing()
+                }
+                ClmsDialogs.showBlockingErrorDialog(
+                    context = this@LoginActivity,
+                    title = "Device Registration Required",
+                    message = "Unable to verify child registration with ${sessionStore.getConnectionConfig().apiBaseUrl}: ${err.message ?: "Connection error"}. Complete registration to use CLMS.",
+                    positiveLabel = if (apiError?.httpStatus == 401) "Sign In Again" else "Retry",
+                    onRetry = {
+                        if (apiError?.httpStatus != 401) {
+                            enforceMandatoryRegistration()
+                        }
+                    },
+                    onExitApp = {
+                        finishAffinity()
+                    }
                 )
             }
         }

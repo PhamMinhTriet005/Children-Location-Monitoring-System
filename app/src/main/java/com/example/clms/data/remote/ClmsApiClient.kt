@@ -91,6 +91,15 @@ class ClmsApiClient(
         )
     }
 
+    suspend fun listAllDevices(accessToken: String): Result<List<TrackingDevice>> {
+        return execute(
+            method = "GET",
+            path = "/api/v1/devices",
+            bearerToken = accessToken,
+            responseType = object : TypeToken<ApiDataEnvelope<List<TrackingDevice>>>() {}.type
+        )
+    }
+
     suspend fun listDevices(accessToken: String, childId: String): Result<List<TrackingDevice>> {
         return execute(
             method = "GET",
@@ -111,6 +120,18 @@ class ClmsApiClient(
             bearerToken = accessToken,
             bodyObject = request,
             responseType = object : TypeToken<ApiDataEnvelope<DeviceRegistrationResult>>() {}.type
+        )
+    }
+
+    suspend fun revokeDeviceById(
+        accessToken: String,
+        deviceId: String
+    ): Result<Map<String, String>> {
+        return execute(
+            method = "DELETE",
+            path = "/api/v1/devices/$deviceId",
+            bearerToken = accessToken,
+            responseType = object : TypeToken<ApiDataEnvelope<Map<String, String>>>() {}.type
         )
     }
 

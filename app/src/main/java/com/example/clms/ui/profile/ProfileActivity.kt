@@ -16,6 +16,7 @@ import com.example.clms.permission.PermissionHelper
 import com.example.clms.service.LocationTrackingService
 import com.example.clms.service.TrackingRepository
 import com.example.clms.ui.common.ClmsDialogs
+import com.example.clms.ui.common.DeviceRegistrationGuard
 import com.example.clms.ui.dashboard.DashboardActivity
 import com.example.clms.ui.device.DeviceActivity
 import com.example.clms.ui.login.LoginActivity
@@ -53,6 +54,7 @@ class ProfileActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        DeviceRegistrationGuard.ensureRegisteredOrRedirect(this, sessionStore) ?: return
         renderProfileInfo()
         updatePermissionStatus()
     }
@@ -126,6 +128,7 @@ class ProfileActivity : AppCompatActivity() {
 
         binding.tvPairingInfo.text = if (paired != null) {
             "Child: ${paired.childFullName}\n" +
+                "Device: ${paired.deviceName} (${paired.deviceType})\n" +
                 "Parent: ${paired.parentUsername}\n" +
                 "Device ID: ${paired.deviceId}\n" +
                 "Identifier: ${paired.deviceIdentifier}"

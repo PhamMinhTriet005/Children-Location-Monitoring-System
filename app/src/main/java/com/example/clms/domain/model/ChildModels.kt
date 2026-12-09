@@ -26,6 +26,8 @@ data class ChildProfile(
     val birthDate: String?,
     @SerializedName("childStatus")
     val childStatus: String,
+    @SerializedName("accessRole")
+    val accessRole: String? = null,
     @SerializedName("createdAt")
     val createdAt: String,
     @SerializedName("updatedAt")

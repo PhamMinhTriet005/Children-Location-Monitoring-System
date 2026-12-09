@@ -7,6 +7,7 @@ import com.example.clms.domain.model.DeviceStatusPayload
 import com.example.clms.domain.model.LocationPayload
 import com.example.clms.domain.model.LocationSource
 import com.example.clms.domain.model.NetworkStatus
+import com.example.clms.domain.model.PairedDeviceSession
 import com.example.clms.domain.model.SosPayload
 import com.example.clms.domain.model.TelemetryPayload
 import kotlinx.coroutines.test.runTest
@@ -100,7 +101,11 @@ class ClmsApiClientTest {
         val result = client.registerDevice(
             accessToken = "bearer-jwt",
             childId = "child-uuid-1",
-            request = DeviceRegisterRequest(deviceType = "PHONE", identifier = "clms-pixel-1")
+            request = DeviceRegisterRequest(
+                deviceType = "SMARTPHONE",
+                deviceName = "Pixel 8",
+                identifier = "clms-pixel-1"
+            )
         )
         assertTrue(result.isSuccess)
         assertEquals("dev-uuid-1", result.getOrThrow().device.deviceId)
@@ -109,6 +114,84 @@ class ClmsApiClientTest {
         val recorded = server.takeRequest()
         assertEquals("Bearer bearer-jwt", recorded.getHeader("Authorization"))
         assertEquals("/api/v1/children/child-uuid-1/devices", recorded.path)
+        assertTrue(recorded.body.readUtf8().contains("\"deviceName\":\"Pixel 8\""))
+    }
+
+    @Test
+    fun `listAllDevices and revokeDeviceById match upgraded backend endpoints`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """
+                    {
+                      "data": [
+                        {
+                          "deviceId": "dev-1",
+                          "childId": "child-1",
+                          "childName": "Minh An",
+                          "deviceType": "SMARTPHONE",
+                          "deviceName": "An Phone",
+                          "deviceStatus": "ACTIVE",
+                          "registeredAt": "2026-12-09T10:00:00Z",
+                          "lastSeenAt": null
+                        },
+                        {
+                          "deviceId": "dev-2",
+                          "childId": null,
+                          "childName": null,
+                          "deviceType": "SMARTWATCH",
+                          "deviceName": null,
+                          "deviceStatus": "ACTIVE",
+                          "registeredAt": "2026-12-09T10:05:00Z",
+                          "lastSeenAt": null
+                        }
+                      ]
+                    }
+                    """.trimIndent()
+                )
+        )
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"data":{"message":"Device revoked"}}""")
+        )
+
+        val devices = client.listAllDevices("bearer-jwt").getOrThrow()
+        assertEquals(2, devices.size)
+        assertEquals("Minh An", devices[0].childName)
+        assertEquals("An Phone", devices[0].deviceName)
+        assertEquals(null, devices[1].childId)
+        assertEquals("/api/v1/devices", server.takeRequest().path)
+
+        val revoked = client.revokeDeviceById("bearer-jwt", "dev-1").getOrThrow()
+        assertEquals("Device revoked", revoked["message"])
+        val delRequest = server.takeRequest()
+        assertEquals("DELETE", delRequest.method)
+        assertEquals("/api/v1/devices/dev-1", delRequest.path)
+    }
+
+    @Test
+    fun `paired device session requires complete child and device info`() {
+        val incomplete = PairedDeviceSession(
+            parentId = "p-1",
+            parentUsername = "parent",
+            parentFullName = "Parent One",
+            childId = "",
+            childFullName = "Minh An",
+            deviceId = "d-1",
+            deviceType = "SMARTPHONE",
+            deviceName = "Pixel 8",
+            deviceToken = "token-123",
+            deviceIdentifier = "id-1"
+        )
+        assertEquals(false, incomplete.isComplete())
+
+        val missingDeviceName = incomplete.copy(childId = "c-1", deviceName = "")
+        assertEquals(false, missingDeviceName.isComplete())
+
+        val complete = incomplete.copy(childId = "c-1")
+        assertTrue(complete.isComplete())
     }
 
     @Test

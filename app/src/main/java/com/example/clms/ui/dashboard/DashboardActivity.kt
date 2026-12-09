@@ -21,16 +21,15 @@ import com.example.clms.domain.model.ChildProfile
 import com.example.clms.domain.model.PairedDeviceSession
 import com.example.clms.service.TrackingRepository
 import com.example.clms.ui.common.ClmsDialogs
+import com.example.clms.ui.common.DeviceRegistrationGuard
 import com.example.clms.ui.device.DeviceActivity
 import com.example.clms.ui.devicedashboard.DeviceDashboardActivity
 import com.example.clms.ui.profile.ProfileActivity
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
 /**
- * Grid overview of registered child devices with search, filtering, device registration, and
- * navigation to [DeviceDashboardActivity].
+ * Grid overview of registered child devices with search, filtering, and navigation to
+ * [DeviceDashboardActivity]. Protected by [DeviceRegistrationGuard].
  */
 class DashboardActivity : AppCompatActivity() {
 
@@ -74,29 +73,17 @@ class DashboardActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        updatePairingBanner()
-        loadDashboardData()
+        val paired = DeviceRegistrationGuard.ensureRegisteredOrRedirect(this, sessionStore)
+            ?: return
+        updatePairingBanner(paired)
+        loadDashboardData(paired)
     }
 
     private fun setupListeners() {
         binding.btnRegisterDevice.setOnClickListener {
-            val paired = sessionStore.getPairedDevice()
-            if (paired != null) {
-                openDeviceDashboard(paired.toOverview())
-            } else {
-                ClmsDialogs.showRegisterThisDeviceDialog(
-                    context = this,
-                    sessionStore = sessionStore,
-                    apiClient = apiClient,
-                    existingChildren = cachedChildren,
-                    scope = lifecycleScope,
-                    onRegistered = { session ->
-                        TrackingRepository.updatePairedDevice(session)
-                        updatePairingBanner()
-                        loadDashboardData()
-                    }
-                )
-            }
+            val paired = DeviceRegistrationGuard.ensureRegisteredOrRedirect(this, sessionStore)
+                ?: return@setOnClickListener
+            openDeviceDashboard(paired.toOverview())
         }
 
         binding.etSearchDashboard.addTextChangedListener(object : TextWatcher {
@@ -128,29 +115,18 @@ class DashboardActivity : AppCompatActivity() {
         }
     }
 
-    private fun updatePairingBanner() {
-        val paired = sessionStore.getPairedDevice()
-        if (paired != null) {
-            val snapshot = TrackingRepository.snapshot.value
-            val statusLabel = if (snapshot.isTracking) "Tracking ON" else "Ready to track"
-            binding.tvPairingSummary.text = "Paired: ${paired.childFullName}"
-            binding.tvPairingSubtitle.text =
-                "Device ${paired.deviceId.take(8)} • $statusLabel"
-            binding.btnRegisterDevice.text = "Open"
-        } else {
-            binding.tvPairingSummary.text = "This device is not registered yet"
-            binding.tvPairingSubtitle.text =
-                "Bind this phone to a child profile to stream telemetry"
-            binding.btnRegisterDevice.text = "Pair"
-        }
+    private fun updatePairingBanner(paired: PairedDeviceSession) {
+        val snapshot = TrackingRepository.snapshot.value
+        val statusLabel = if (snapshot.isTracking) "Tracking ON" else "Ready to track"
+        binding.tvPairingSummary.text = "Child: ${paired.childFullName}"
+        binding.tvPairingSubtitle.text = "${paired.deviceName} • $statusLabel"
+        binding.btnRegisterDevice.text = "Open"
     }
 
-    private fun loadDashboardData() {
-        val paired = sessionStore.getPairedDevice()
+    private fun loadDashboardData(paired: PairedDeviceSession) {
         val accessToken = sessionStore.getValidAccessToken()
-
         if (accessToken == null) {
-            allItems = listOfNotNull(paired?.toOverview())
+            allItems = listOf(paired.toOverview())
             applyFilter()
             return
         }
@@ -158,38 +134,83 @@ class DashboardActivity : AppCompatActivity() {
         binding.progressDashboard.visibility = View.VISIBLE
         lifecycleScope.launch {
             val childrenResult = apiClient.listChildren(accessToken)
-            val remoteItems = mutableListOf<ChildDeviceOverview>()
+            childrenResult.onSuccess { cachedChildren = it }
+            val childNameMap = cachedChildren.associate { it.childId to it.fullName }
 
-            childrenResult.onSuccess { children ->
-                cachedChildren = children
-                val perChild = children.map { child ->
-                    async {
-                        val devices = apiClient.listDevices(accessToken, child.childId)
-                            .getOrDefault(emptyList())
-                        devices.map { device ->
-                            ChildDeviceOverview(
-                                childId = child.childId,
-                                childName = child.fullName,
-                                deviceId = device.deviceId,
-                                deviceType = device.deviceType,
-                                deviceStatus = device.deviceStatus,
-                                isLocalDevice = paired?.deviceId == device.deviceId,
-                                lastSeenAt = device.lastSeenAt
-                            )
-                        }
-                    }
-                }.awaitAll().flatten()
-                remoteItems.addAll(perChild)
-            }
-
-            if (paired != null && remoteItems.none { it.deviceId == paired.deviceId }) {
-                remoteItems.add(0, paired.toOverview())
-            }
-
-            allItems = remoteItems
+            val devicesResult = apiClient.listAllDevices(accessToken)
             binding.progressDashboard.visibility = View.GONE
-            applyFilter()
+
+            devicesResult.onSuccess { remoteDevices ->
+                val remoteLocal = remoteDevices.firstOrNull { it.deviceId == paired.deviceId }
+                if (remoteLocal == null ||
+                    remoteLocal.deviceStatus != "ACTIVE" ||
+                    remoteLocal.childId.isNullOrBlank()
+                ) {
+                    handleRemoteDeviceInvalidated(
+                        "This device was revoked or unlinked on the Parent Web Portal. Complete device & child registration to continue."
+                    )
+                    return@onSuccess
+                }
+
+                val syncedChildId = remoteLocal.childId
+                val syncedChildName = remoteLocal.childName
+                    ?: childNameMap[syncedChildId]
+                    ?: paired.childFullName
+                val syncedDeviceName = remoteLocal.deviceName ?: paired.deviceName
+
+                if (syncedChildId != paired.childId ||
+                    syncedChildName != paired.childFullName ||
+                    syncedDeviceName != paired.deviceName
+                ) {
+                    sessionStore.updatePairedMetadata(syncedChildId, syncedChildName, syncedDeviceName)
+                    val refreshed = sessionStore.getPairedDevice()
+                    if (refreshed != null) {
+                        TrackingRepository.updatePairedDevice(refreshed)
+                        updatePairingBanner(refreshed)
+                    }
+                }
+
+                val remoteItems = remoteDevices.mapNotNull { device ->
+                    val cid = device.childId ?: return@mapNotNull null
+                    val cname = device.childName ?: childNameMap[cid] ?: "Linked Child"
+                    ChildDeviceOverview(
+                        childId = cid,
+                        childName = cname,
+                        deviceId = device.deviceId,
+                        deviceType = device.deviceType,
+                        deviceName = device.deviceName,
+                        deviceStatus = device.deviceStatus,
+                        isLocalDevice = paired.deviceId == device.deviceId,
+                        lastSeenAt = device.lastSeenAt
+                    )
+                }.toMutableList()
+
+                if (remoteItems.none { it.deviceId == paired.deviceId }) {
+                    remoteItems.add(0, (sessionStore.getPairedDevice() ?: paired).toOverview())
+                }
+                allItems = remoteItems
+                applyFilter()
+            }.onFailure {
+                allItems = listOf(paired.toOverview())
+                applyFilter()
+            }
         }
+    }
+
+    private fun handleRemoteDeviceInvalidated(message: String) {
+        ClmsDialogs.showBlockingErrorDialog(
+            context = this,
+            title = "Registration Required",
+            message = message,
+            positiveLabel = "Register Now",
+            onRetry = {
+                DeviceRegistrationGuard.redirectToMandatoryGate(this, sessionStore)
+            },
+            onExitApp = {
+                sessionStore.clearPairedDevice()
+                finishAffinity()
+            }
+        )
     }
 
     private fun applyFilter() {
@@ -198,6 +219,7 @@ class DashboardActivity : AppCompatActivity() {
             val matchesQuery = query.isEmpty() ||
                 item.childName.lowercase().contains(query) ||
                 item.deviceType.lowercase().contains(query) ||
+                (item.deviceName?.lowercase()?.contains(query) == true) ||
                 item.deviceId.lowercase().contains(query)
             val matchesMode = when (filterMode) {
                 FilterMode.ALL -> true
@@ -222,7 +244,8 @@ class DashboardActivity : AppCompatActivity() {
                     ClmsDialogs.showInfoDialog(
                         this@DashboardActivity,
                         item.childName,
-                        "Device ID: ${item.deviceId}\nType: ${item.deviceType}\n" +
+                        "Device Name: ${item.deviceName ?: item.deviceType}\n" +
+                            "Device ID: ${item.deviceId}\nType: ${item.deviceType}\n" +
                             "Status: ${item.deviceStatus}\nLocal Phone: ${item.isLocalDevice}"
                     )
                 }
@@ -250,6 +273,7 @@ class DashboardActivity : AppCompatActivity() {
             childName = childFullName,
             deviceId = deviceId,
             deviceType = deviceType,
+            deviceName = deviceName,
             deviceStatus = "ACTIVE",
             isLocalDevice = true
         )
