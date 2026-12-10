@@ -2,4 +2,19 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="clms_primary">#FF1488D8</color>
+    <color name="clms_primary_dark">#FF1565C0</color>
+    <color name="clms_danger">#FFD81445</color>
+    <color name="clms_logout_stroke">#FFFF4536</color>
+    <color name="clms_logout_text">#FFFB4742</color>
+    <color name="clms_surface_input">#FFF0F2F5</color>
+    <color name="clms_card_bg">#FFF8FAFC</color>
+    <color name="clms_card_blue">#FFDBEAFE</color>
+    <color name="clms_card_cyan">#FFCAE6EF</color>
+    <color name="clms_card_stroke">#FFCBD5E1</color>
+    <color name="clms_text_primary">#FF1A1F24</color>
+    <color name="clms_text_secondary">#FF64748B</color>
+    <color name="clms_hint">#FF9E9E9E</color>
+    <color name="clms_success">#FF15803D</color>
+    <color name="clms_warning">#FFD97706</color>
 </resources>
